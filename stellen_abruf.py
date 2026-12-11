@@ -5,8 +5,8 @@ from zoneinfo import ZoneInfo
 R = 20  # Umkreis in km um den Kreissitz
 API = 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs?'
 KEY = {'X-API-Key': 'jobboerse-jobsuche'}  # nur von der Gemeinschaft dokumentiert, nicht von der BA zugesagt
-SEAT = {'01001':'Flensburg','01002':'Kiel','01003':'Lübeck','01004':'Neumünster','01051':'Heide','01053':'Ratzeburg','01054':'Husum','01055':'Eutin','01056':'Pinneberg','01057':'Plön','01058':'Rendsburg','01059':'Schleswig','01060':'Bad Segeberg','01061':'Itzehoe','01062':'Bad Oldesloe','02000':'Hamburg',
-'03101':'Braunschweig','03102':'Salzgitter','03103':'Wolfsburg','03151':'Gifhorn','03153':'Goslar','03154':'Helmstedt','03155':'Northeim','03157':'Peine','03158':'Wolfenbüttel','03159':'Göttingen','03241':'Hannover','03251':'Diepholz','03252':'Hameln','03254':'Hildesheim','03255':'Holzminden','03256':'Nienburg (Weser)','03257':'Stadthagen','03351':'Celle','03352':'Cuxhaven','03353':'Winsen (Luhe)','03354':'29439','03355':'Lüneburg','03356':'Osterholz-Scharmbeck','03357':'Rotenburg (Wümme)','03358':'Bad Fallingbostel','03359':'Stade','03360':'Uelzen','03361':'Verden (Aller)','03401':'Delmenhorst','03402':'Emden','03403':'Oldenburg (Oldb)','03404':'Osnabrück','03405':'Wilhelmshaven','03451':'Westerstede','03452':'Aurich','03453':'Cloppenburg','03454':'Meppen','03455':'Jever','03456':'Nordhorn','03457':'Leer (Ostfriesland)','03458':'Wildeshausen','03459':'Georgsmarienhütte','03460':'Vechta','03461':'Brake (Unterweser)','03462':'Wittmund','04011':'Bremen','04012':'Bremerhaven'}
+SEAT = {
+"01001": "Flensburg", "01002": "Kiel", "01003": "Lübeck", "01004": "Neumünster, Holstein", "01051": "Heide, Holstein", "01053": "Ratzeburg", "01054": "Husum, Nordsee", "01055": "Eutin", "01056": "Pinneberg", "01057": "Plön", "01058": "Rendsburg", "01059": "Schleswig", "01060": "Bad Segeberg", "01061": "Itzehoe", "01062": "Bad Oldesloe", "02000": "Hamburg", "03101": "Braunschweig", "03102": "Salzgitter", "03103": "Wolfsburg", "03151": "Gifhorn", "03153": "Goslar", "03154": "Helmstedt", "03155": "Northeim", "03157": "Peine", "03158": "Wolfenbüttel, Niedersachsen", "03159": "Göttingen", "03241": "Hannover", "03251": "Diepholz", "03252": "Hameln", "03254": "Hildesheim", "03255": "Holzminden", "03256": "Nienburg (Weser)", "03257": "Stadthagen", "03351": "Celle", "03352": "Cuxhaven", "03353": "Winsen (Luhe)", "03354": "29439", "03355": "Lüneburg", "03356": "Osterholz-Scharmbeck", "03357": "Rotenburg (Wümme)", "03358": "Bad Fallingbostel", "03359": "Stade, Niederelbe", "03360": "Uelzen, Lüneburger Heide", "03361": "Verden (Aller)", "03401": "Delmenhorst", "03402": "Emden, Ostfriesland", "03403": "Oldenburg (Oldb)", "03404": "Osnabrück", "03405": "Wilhelmshaven", "03451": "Westerstede", "03452": "Aurich, Ostfriesland", "03453": "Cloppenburg", "03454": "Meppen", "03455": "Jever", "03456": "Nordhorn", "03457": "Leer (Ostfriesland)", "03458": "Wildeshausen", "03459": "Georgsmarienhütte", "03460": "Vechta", "03461": "Brake (Unterweser)", "03462": "Wittmund", "04011": "Bremen", "04012": "Bremerhaven"}
 OUT = 'data/stellen.json'
 
 def q(**p):
@@ -38,8 +38,8 @@ def main():
         j = q(angebotsart=1, wo=seat, umkreis=R, size=1, pav='false')
         felder = j['facetten']['berufsfeld']['counts']; gesamt = j['maxErgebnisse']
         geo = j['woOutput'].get('bereinigterOrt', '')
-        # Pruefung 1: Ortserkennung (Name muss mit dem gesuchten Ort beginnen, PLZ muss gleich sein)
-        if not geo.lower().startswith(seat.split(' (')[0].lower()):
+        # Pruefung 1: Ortserkennung (die Schnittstelle muss genau den gesuchten, eindeutigen Ort erkennen)
+        if geo != seat:
             fehler.append('%s: gesucht %s, erkannt %s' % (code, seat, geo))
         # Pruefung 2: Summe der Berufsfelder = Gesamtzahl (1 % Toleranz)
         if gesamt < 100 or abs(sum(felder.values()) - gesamt) > max(2, 0.01 * gesamt):
@@ -57,7 +57,7 @@ def main():
             fehler.append('%s: Berufsfeld %s Facette %d, Direktabfrage %d' % (code, f, n, live))
     # Pruefung 4: Veraenderung gegenueber dem Vormonat (mehr als 50 % gilt als Auffaelligkeit)
     if os.path.exists(OUT):
-        alt = {k['code']: k['gesamt'] for k in json.load(open(OUT))['kreise']}
+        alt = {k['code']: k['gesamt'] for k in json.load(open(OUT))['kreise'] if k['geocode'] == next(x['geocode'] for x in kreise if x['code'] == k['code'])}
         for k in kreise:
             a = alt.get(k['code'])
             if a and abs(k['gesamt'] - a) > 0.5 * a:
