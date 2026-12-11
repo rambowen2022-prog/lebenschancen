@@ -19,10 +19,12 @@ jobs:
           elif [ -f data/atlas.sqlite.gz ]; then gunzip -c data/atlas.sqlite.gz > integrated.sqlite; fi
       - name: Stellen abrufen und prüfen
         run: python3 -I stellen_abruf.py
+      - name: Ergebnis für die Seite bereitstellen
+        run: mkdir -p docs/beruf && cp data/stellen.json docs/beruf/stellen.json
       - name: Ergebnis speichern
         run: |
           git config user.name "lebenschancen-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/stellen.json
+          git add data/stellen.json docs/beruf/stellen.json
           git commit -m "Stellenabruf $(TZ=Europe/Berlin date +%Y-%m-%d)" || echo "keine Änderung"
           git push
