@@ -1,0 +1,33 @@
+name: Monatliche Aktualisierung
+on:
+  schedule:
+    - cron: '17 5 3 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils && pip install pandas numpy
+      - name: Datenbank zusammensetzen
+        run: |
+          if ls data/atlas.sqlite.gz.part* >/dev/null 2>&1; then cat data/atlas.sqlite.gz.part* > data/atlas.sqlite.gz; rm data/atlas.sqlite.gz.part*; fi
+          gunzip -c data/atlas.sqlite.gz > integrated.sqlite
+      - name: Daten prüfen, nachladen, neu rechnen
+        run: python3 -I refresh2.py --rebuild
+      - name: Seite (PWA) erzeugen
+        run: python3 make_pwa.py
+      - name: Datenbank wieder packen
+        run: gzip -9 -c integrated.sqlite > data/atlas.sqlite.gz
+      - name: Ergebnis speichern
+        run: |
+          git config user.name "lebenschancen-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A data docs lebenschancen_ui.html
+          git commit -m "Aktualisierung $(date -u +%Y-%m-%d)" || echo "keine Änderung"
+          git push
