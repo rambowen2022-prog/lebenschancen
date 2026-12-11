@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beruf-Finder (Prototyp)</title><meta name="claude:search" content="Tabelle zu offenen Stellen je Berufsfeld in 63 Kreisen von Hamburg, Niedersachsen, Bremen und Schleswig-Holstein. Man wählt ein Berufsfeld und sortiert die Kreise nach Stellen, Anteil, Miete, Kaufkraft und Arbeitslosenquote. Schlichte helle Seite mit sortierbarer Tabelle. Auch: Stellenatlas, Berufswahl nach Region.">
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1b1f24}
+main{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0}
+.note{font-size:13px;color:#475;background:#fff;border:1px solid #dde;border-radius:8px;padding:8px 10px;margin:8px 0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select{font:inherit;padding:9px;border:1px solid #bbc;border-radius:8px;width:100%;box-sizing:border-box;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
+table{border-collapse:collapse;width:100%;background:#fff;margin-top:10px;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
+th{cursor:pointer;background:#eef1f6;position:sticky;top:0;font-size:13px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.wrap{overflow-x:auto}.bar{height:6px;background:#2a6fdb;border-radius:3px;margin-top:3px}
+small{color:#667}
+</style></head><body><main>
+<h1>Wo gibt es die meisten Stellen für meinen Beruf?</h1>
+<div class="note"><b>Prototyp.</b> Gebiet: Hamburg, Niedersachsen, Bremen, Schleswig-Holstein (63 Kreise). Zählt offene Stellen der Jobbörse der Bundesagentur für Arbeit im Umkreis von <span id="r"></span> km um den Kreissitz. Stand: <span id="st"></span>. Die Suchdauer ist eine Projektion, die Stellenzahl nicht.</div>
+<label for="b">Berufsfeld (Auswahl der Bundesagentur für Arbeit)</label>
+<input id="b" list="bl" placeholder="z. B. Fahrzeug-, Luft-, Raumfahrt- … oder Elektrotechnik" autocomplete="off"><datalist id="bl"></datalist>
+<div class="row"><div><label for="l">Gebiet</label><select id="l"><option value="">Alle</option><option value="01">Schleswig-Holstein</option><option value="02">Hamburg</option><option value="03">Niedersachsen</option><option value="04">Bremen</option></select></div></div>
+<div id="out"></div>
+<div class="note"><b>So lesen:</b> <i>Stellen</i> = Anzeigen im Umkreis, ohne Anzeigen von Personalvermittlern. <i>Anteil</i> = Anteil des Berufsfelds an allen Stellen im Umkreis. <i>Faktor</i> = Anteil geteilt durch den Durchschnitt über alle 63 Umkreise (über 1 = der Beruf ist dort stärker vertreten als im Durchschnitt).<br>
+<b>Grenzen:</b> Die Umkreise überlappen sich, besonders um Hamburg, Bremen, Hannover und Osnabrück; dieselbe Stelle zählt dann in mehreren Kreisen. Die Umkreise sind kein Kreisgebiet. Stellen sind Anzeigen, keine Beschäftigten und keine Gehälter. Miete, Kaufkraft und Arbeitslosenquote stammen aus dem Lebenschancenatlas. <b>Suchdauer (QuBe):</b> Die adjustierte Suchdauer ist die Zeit in Tagen, die ein Betrieb im Schnitt braucht, um eine qualifizierte Stelle zu besetzen. Je länger, desto knapper sind passende Fachkräfte. Quelle ist die Basisprojektion des QuBe-Projekts (BIBB, IAB, GWS, 8. Welle, Februar 2025). Die Werte gelten je Arbeitsmarktregion (nicht je Kreis) und je Berufshauptgruppe (36 Gruppen, gröber als das Berufsfeld). Mehrere Berufsfelder teilen sich einen Wert. Die Zuordnung der Berufsfelder zu den Berufshauptgruppen folgt den Namen der KldB 2010. Für Berufsfelder des Militärs gibt es keine Werte. Die Werte werden nicht automatisch aktualisiert.<br>
+Quelle der Stellen: Jobsuche der Bundesagentur für Arbeit.</div>
+<script>
+Promise.all([fetch('stellen.json').then(r=>r.json()),fetch('qube.json').then(r=>r.json())]).then(([D,Q])=>{
+document.getElementById('r').textContent=D.umkreis_km;document.getElementById('st').textContent=D.abruf;
+const K=D.kreise;const tot={};let allsum=0;
+K.forEach(k=>{for(const f in k.felder){tot[f]=(tot[f]||0)+k.felder[f]}allsum+=k.gesamt});
+const names=Object.keys(tot).sort((a,b)=>a.localeCompare(b,'de'));
+document.getElementById('bl').innerHTML=names.map(n=>'<option value="'+n.replace(/"/g,'&quot;')+'">').join('');
+let sort='n',asc=false;
+const fmt=(x,d=0)=>x==null?'–':x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function render(){
+ const b=document.getElementById('b').value.trim(),l=document.getElementById('l').value;
+ const o=document.getElementById('out');
+ if(!tot[b]){o.innerHTML='<p><small>Bitte ein Berufsfeld aus der Liste wählen. Tippen Sie einen Teil des Namens, z. B. „Elektro" oder „Pflege".</small></p>';return}
+ const base=tot[b]/allsum;
+ const hg=Q.berufsfeld[b];
+ let rows=K.filter(k=>!l||k.code.startsWith(l)).map(k=>{const n=k.felder[b]||0;const a=n/k.gesamt;const reg=Q.kreis_region[k.code];const z=hg&&Q.regionen[reg][hg];return{k,n,a,f:a/base,reg,s23:z?z[0]:null,s30:z?z[1]:null}});
+ rows.sort((x,y)=>{const v={n:x.n-y.n,a:x.a-y.a,f:x.f-y.f,m:(x.k.miete||0)-(y.k.miete||0),c:(x.k.kaufkraft||0)-(y.k.kaufkraft||0),q:(x.k.alq||0)-(y.k.alq||0),d:(x.s30||0)-(y.s30||0),s:x.k.name.localeCompare(y.k.name,'de')}[sort];return asc?v:-v});
+ const mx=Math.max(1,...rows.map(r=>r.n));
+ const th=(c,t)=>'<th data-s="'+c+'">'+t+(sort===c?(asc?' ▲':' ▼'):'')+'</th>';
+ o.innerHTML='<p><b>'+b+'</b>: '+fmt(tot[b])+' Stellen-Zählungen über alle Umkreise (Ø Anteil '+fmt(base*100,1)+' %). Sortierung per Klick auf die Spaltenköpfe.'+(hg?'<br><small>QuBe-Berufshauptgruppe: '+hg+' – '+Q.namen[hg]+'</small>':'<br><small>Für dieses Berufsfeld gibt es keine QuBe-Werte.</small>')+'</p><div class="wrap"><table><tr>'+th('s','Kreis')+th('n','Stellen')+th('a','Anteil')+th('f','Faktor')+th('d','Suchdauer 2030 (Tage)')+th('m','Miete €/m²')+th('c','Kaufkraft €')+th('q','ALQ %')+'</tr>'+
+ rows.map(r=>'<tr><td>'+r.k.name+'<br><small>Umkreis um '+r.k.sitz+'</small></td><td>'+fmt(r.n)+'<div class="bar" style="width:'+Math.round(r.n/mx*100)+'%"></div></td><td>'+fmt(r.a*100,1)+' %</td><td>'+fmt(r.f,2)+'</td><td>'+(r.s30==null?'–':fmt(r.s30)+' <small>(2023: '+fmt(r.s23)+')</small>')+'<br><small>'+r.reg+'</small></td><td>'+fmt(r.k.miete)+'</td><td>'+fmt(r.k.kaufkraft)+'</td><td>'+fmt(r.k.alq,1)+'</td></tr>').join('')+'</table></div>';
+ o.querySelectorAll('th').forEach(t=>t.onclick=()=>{const s=t.dataset.s;if(sort===s)asc=!asc;else{sort=s;asc=(s==='s'||s==='m'||s==='q')}render()});
+}
+document.getElementById('b').addEventListener('input',render);document.getElementById('l').addEventListener('change',render);render();
+}).catch(e=>{document.getElementById('out').innerHTML='<p>Daten konnten nicht geladen werden.</p>'});
+</script></main></body></html>
