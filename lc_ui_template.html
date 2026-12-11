@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lebenschancen Deutschland 2030</title>
+<style>
+body{font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f5f6f8;color:#1b1f24}
+header{background:#12324a;color:#fff;padding:14px 20px}h1{margin:0;font-size:20px}header small{opacity:.8}
+main{max-width:1250px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #dde1e6;border-radius:8px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:12px;color:#516070;margin-bottom:3px}select,input{width:100%;box-sizing:border-box;padding:6px;border:1px solid #c5ccd4;border-radius:5px;font:inherit}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 7px;border-bottom:1px solid #e6e9ed;text-align:right;white-space:nowrap}th{white-space:normal;min-width:90px;max-width:150px;vertical-align:bottom;line-height:1.25}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}th{background:#eef1f4;position:sticky;top:0}
+.w{color:#b3261e;font-weight:600}.s{color:#0b6b3a;font-weight:600}.n{color:#6b7785}.scroll{overflow-x:auto}
+.chips label{display:inline-block;margin:2px 8px 2px 0;font-size:13px;color:#1b1f24}.chips input{width:auto}
+button{background:#12324a;color:#fff;border:0;border-radius:5px;padding:7px 14px;font:inherit;cursor:pointer}
+h2{font-size:16px;margin:0 0 8px}.note{font-size:12px;color:#516070}
+</style></head><body>
+<header><h1>Lebenschancen Deutschland 2030</h1><small id="stand"></small></header>
+<main>
+<div class="card"><h2>Profil</h2><div class="grid">
+<div><label>Branche</label><select id="sek"></select></div>
+<div><label>Ziel</label><select id="ziel"><option value="g">Wo wächst meine Branche am stärksten?</option><option value="lo">Wo ist das Risiko am kleinsten? (beste Aussicht im ungünstigen Fall)</option><option value="net">Wo bleibt nach der Miete am meisten Geld?</option><option value="par">Beste Mischung aus Wachstum und Geld nach der Miete</option></select></div>
+<div><label>Mein Abschluss</label><select id="qual"><option value="">keine Angabe</option><option value="5">Studium (Hochschulabschluss)</option><option value="6">Berufsausbildung</option></select></div>
+<div><label>Mein Alter</label><input id="alter" type="number" min="16" max="70" value="30"></div>
+<div><label>Wohnfläche, die ich brauche (m²)</label><input id="qm" type="number" min="15" max="200" value="55"></div>
+<div><label>Höchste Arbeitslosenquote im Kreis (%)</label><input id="maxalq" type="number" step="0.1" placeholder="keine Grenze"></div>
+<div><label>Mindestgröße der Branche im Kreis (Tausend Beschäftigte)</label><input id="minet" type="number" step="0.5" value="2"></div>
+<div><label>Höchste Miete (€ pro m²)</label><input id="maxm" type="number" placeholder="keine Grenze"></div>
+<div><label>Mein Haushalt</label><select id="hht"><option value="1">ich lebe allein</option><option value="2">Paar ohne Kinder</option><option value="3">Paar mit Kindern</option><option value="4">alleinerziehend</option></select></div>
+<div><label>Einkommen Partner/in (€ brutto pro Monat)</label><input id="pek" type="number" min="0" step="100" placeholder="keins"></div>
+<div><label>Mein Erspartes (€)</label><input id="verm" type="number" min="0" step="1000" placeholder="keine Angabe"></div>
+<div><label>Grundstücksgröße, falls ich bauen will (m²)</label><input id="gst" type="number" min="100" step="50" value="500"></div>
+<div><label>Höchster Anteil der Miete am Haushaltseinkommen (%)</label><input id="maxmb" type="number" min="5" max="100" placeholder="keine Grenze"></div>
+<div><label>Branchenwechsel</label><select id="wechsel"><option value="0">Ich bleibe in meiner Branche</option><option value="1">Ich wechsle gern in die beste Branche vor Ort</option></select></div>
+<div><label>Wie vorsichtig soll gerechnet werden?</label><select id="niv"><option value="q">Vorsichtig: angelehnt an die Prognose des Bundesinstituts für Berufsbildung (empfohlen)</option><option value="e">Eigene Rechnung ohne Anpassung (zu optimistisch)</option></select></div>
+<div><label>Kreise mit Abwärtstrend</label><select id="fw"><option value="0">alle Kreise zeigen</option><option value="1">Kreise mit Abwärtstrend ausblenden</option></select></div>
+</div>
+<div class="chips" style="margin-top:8px"><label>Bundesländer:</label> <span id="lands"></span> <button onclick="alle(1)" style="padding:2px 8px">alle</button> <button onclick="alle(0)" style="padding:2px 8px">keines</button></div>
+<div style="margin-top:10px"><button onclick="run()">Auswerten</button></div></div>
+<div class="card"><h2>Kreise (Top 20)</h2><div class="scroll" id="tk"></div><p class="note" id="nk"></p></div>
+<div class="card"><h2>Bundesländer</h2><div class="scroll" id="tl"></div><p class="note">Beschäftigungswachstum: Durchschnitt der Kreise im Land, gewichtet nach Größe der Branche. Finanzkennzahlen: Stabilitätsrat (<span id="finq"></span>), Finanzplanung der Länder, nicht vom Atlas prognostiziert und nicht validiert; Warnschwellen des Stabilitätsrats in Klammern.</p></div>
+<div class="card"><h2>Modellstatus und Grenzen</h2><div id="st" class="note"></div></div>
+</main>
+<script>
+const D=/*DATA*/null;const $=id=>document.getElementById(id);const f=(v,n=1,s='')=>v==null||isNaN(v)?'–':v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n})+s;
+const pc=(v,n=1)=>v==null?'–':(v>=0?'+':'')+f(v*100,n)+' %';
+D.sek.forEach((s,i)=>$('sek').add(new Option(s,i)));
+Object.entries(D.L).forEach(([c,n])=>{$('lands').insertAdjacentHTML('beforeend',`<label><input type="checkbox" class="lc" value="${c}" checked> ${n}</label>`)});
+function alle(v){document.querySelectorAll('.lc').forEach(x=>x.checked=!!v)}
+document.getElementById('finq').textContent=D.M.finanz_quelle;$('stand').textContent='Stand '+D.M.erstellt+' · Arbeitslose bis '+D.M.ba_stand+' · Prognosehorizont 2030 · '+D.M.n_kreise+' Kreise · '+D.sek.length+' Branchen';
+function run(){
+ const si=+$('sek').value,q=$('qual').value,alt=+$('alter').value,qm=+$('qm').value,maxalq=$('maxalq').value===''?null:+$('maxalq').value,minet=+$('minet').value||0,maxm=$('maxm').value===''?null:+$('maxm').value,niv=$('niv').value,fw=$('fw').value==='1',ziel=$('ziel').value;
+ const hht=+$('hht').value,pek=+$('pek').value||0,verm=$('verm').value===''?null:+$('verm').value,gst=+$('gst').value||500,maxmb=$('maxmb').value===''?null:+$('maxmb').value,wech=$('wechsel').value==='1';
+ const lands=new Set([...document.querySelectorAll('.lc:checked')].map(x=>x.value));
+ const ek=k=>q?k[+q+2]:(alt<=55?k[5]:k[6]);
+ let R=D.P.filter(p=>wech||p[1]===si).map(p=>{const k=D.K[p[0]];const e=ek(k);const hh=e==null?null:e+pek;const net=(hh!=null&&k[3]!=null)?hh-k[3]*qm:null;const mb=(hh!=null&&k[3]!=null)?k[3]*qm/hh*100:null;const miete=k[3]!=null?k[3]*qm:null;const dl=niv==='e'?p[2]-p[7]:0;return {k,g:p[2]-dl,lo:p[3]-dl,hi:p[4]-dl,et:p[5],w:p[6],e,net,mb,sk:p[1],res:(verm!=null&&miete)?verm/miete:null,bl:(verm!=null&&k[18]!=null)?verm/(k[18]*gst)*100:null}}).filter(r=>lands.has(r.k[2])&&r.et>=minet&&(maxmb==null||(r.mb!=null&&r.mb<=maxmb))&&(maxalq==null||(r.k[9]!=null&&r.k[9]<=maxalq))&&(maxm==null||(r.k[3]!=null&&r.k[3]<=maxm))&&!(fw&&r.w));
+ if(wech){const best={};R.forEach(r=>{const b=best[r.k[0]];if(!b||r.g>b.g)best[r.k[0]]=r});const cnt={};R.forEach(r=>{if(r.g>0)cnt[r.k[0]]=(cnt[r.k[0]]||0)+1});R=Object.values(best);R.forEach(r=>r.nw=cnt[r.k[0]]||0)}
+ const ok=R.filter(r=>r.net!=null);R.forEach(r=>{r.par=r.net!=null&&!ok.some(o=>o!==r&&o.g>=r.g&&o.net>=r.net&&(o.g>r.g||o.net>r.net))});
+ const key={g:r=>r.g,lo:r=>r.lo,net:r=>r.net==null?-1e9:r.net,par:r=>r.g};
+ let S=ziel==='par'?R.filter(r=>r.par):R.slice();S.sort((a,b)=>key[ziel](b)-key[ziel](a));
+ const T=S.slice(0,20);
+ $('tk').innerHTML='<table><tr><th>#</th><th>Kreis</th><th>Land</th><th>Branche</th><th>Beschäftigung der Branche 2024–2030</th><th>Unsicherheit: realistische Spanne</th><th>Beschäftigte der Branche 2024 (Tausend)</th><th>Arbeitslosenquote 2025</th><th>Arbeitslose: Veränderung zum Vorjahr</th><th>Miete €/m²</th><th>Einkommen brutto (€ pro Monat)</th><th>Übrig nach Miete (€ pro Monat)</th><th>Mietbelastung</th><th>Erspartes reicht für … Monatsmieten</th><th>Erspartes in % des Grundstückspreises</th><th>Haushalte mit Kindern</th><th>Einpersonenhaushalte</th><th>Anteil mit Bürgergeld</th><th>Einwohner bis 2030</th><th>Abwärtstrend erwartet</th><th>beste Mischung</th></tr>'+T.map((r,i)=>`<tr><td>${i+1}</td><td>${r.k[1]}</td><td>${D.L[r.k[2]]}</td><td>${D.sek[r.sk]}${wech?' ('+r.nw+' von '+D.sek.length+' wachsen)':''}</td><td>${pc(r.g)}</td><td>${pc(r.lo)} bis ${pc(r.hi)}</td><td>${f(r.et)}</td><td>${f(r.k[9],1,' %')}</td><td>${f(r.k[13],1,' %')}</td><td>${f(r.k[3],0)}</td><td>${f(r.e,0)}</td><td>${f(r.net,0)}</td><td>${f(r.mb,0,' %')}</td><td>${f(r.res,1)}</td><td>${f(r.bl,0,' %')}</td><td>${f(r.k[16],1,' %')}</td><td>${f(r.k[15],1,' %')}</td><td>${f(r.k[19],1,' %')}</td><td>${f(r.k[10],1,' %')}</td><td class="${r.w?'w':'n'}">${r.w?'ja':'nein'}</td><td class="${r.par?'s':'n'}">${r.par?'ja':(r.net==null?'k. A.':'nein')}</td></tr>`).join('')+'</table>';
+ $('nk').textContent=`${R.length} Kreise erfüllen die Filter, ${R.filter(r=>r.par).length} davon haben die beste Mischung aus Wachstum und Geld nach der Miete. Einkommen: mittleres Bruttoeinkommen (Vollzeit) (${q==='5'?'akademischer Abschluss':q==='6'?'anerkannter Berufsabschluss':alt<=55?'25 bis 54 Jahre':'55 bis 64 Jahre'}, INKAR ${D.M.inkar_jahre.m_ek}), Miete: Kaltmiete in Angeboten ${D.M.inkar_jahre.m_mietpr}, ganze € gerundet; kein Netto, keine Nebenkosten.`;
+ const by={};R.forEach(r=>{const c=r.k[2];(by[c]=by[c]||{w:0,s:0,n:0,a:[]});by[c].w+=r.et;by[c].s+=r.g*r.et;by[c].n++;if(r.w)by[c].a.push(1)});
+ const rows=Object.keys(by).map(c=>({c,g:by[c].s/by[c].w,n:by[c].n,w:by[c].a.length,F:D.F[c]})).sort((a,b)=>b.g-a.g);
+ $('tl').innerHTML='<table><tr><th>#</th><th>Land</th><th>Beschäftigungswachstum der Branche</th><th>Kreise</th><th>Kreise mit Abwärtstrend</th><th>Beschäftigte bis 2030 laut Bundesinstitut für Berufsbildung</th><th>Haushaltsdefizit (−) oder Überschuss 2026 in € je Einwohner (Warnschwelle)</th><th>Anteil der Steuern für Zinsen 2025 → 2029 (Warnschwelle 2029)</th><th>Schulden in € je Einwohner 2025 → 2029 (Warnschwelle 2029)</th><th>Haushaltslage des Landes</th></tr>'+rows.map((r,i)=>{const F=r.F;return `<tr><td>${i+1}</td><td>${F.name}</td><td>${pc(r.g)}</td><td>${r.n}</td><td>${r.w}</td><td>${f(F.qube_et_pct,1,' %')}</td><td>${f(F.saldo_2026,0)} (${f(F.saldo_schwelle_2026,0)})</td><td>${f(F.zsq_2025,1,' %')} → ${f(F.zsq_2029,1,' %')} (${f(F.zsq_schwelle_2029,1,' %')})</td><td>${f(F.schuld_2025,0)} → ${f(F.schuld_2029,0)} (${f(F.schuld_schwelle_2029,0)})</td><td style="text-align:left">${F.ergebnis.includes('weisen')?'<span class=w>Warnung: Haushaltsnotlage droht</span>':'unauffällig'}</td></tr>`}).join('')+'</table>';
+ const b=D.M.backtest,w=D.M.fruehwarn;
+ $('st').innerHTML=`<b>So wird gerechnet:</b> Für jeden Kreis und jede der 6 Branchen schätzt ein Rechenmodell, wie sich die Zahl der Beschäftigten bis 2030 entwickelt. Grundlage sind die bisherige Entwicklung, die Arbeitslosigkeit und das Alter der Bevölkerung vor Ort.<br><b>Wie gut ist das?</b> Das Modell wurde an der Vergangenheit getestet (Prognose ab 2011 bis 2018, jeweils 6 Jahre voraus). Der Fehler war im Durchschnitt ${f(b.skill_vs_persist_wachstum*100,0,' %')} kleiner als bei der Annahme „es geht so weiter wie bisher" und ${f(b.skill_vs_mittelwert*100,0,' %')} kleiner als beim Durchschnitt aller Kreise. Die Reihenfolge der Kreise stimmt besser als der einzelne Prozentwert. Der einzelne Wert ist unsicher; die Spalte „realistische Spanne" zeigt, wie sehr.<br><b>Abwärtstrend:</b> Kreise, in denen die Branche zum schwächsten Fünftel gehört. Im Test traf das in ${f(w.praezision*100,0,' %')} der Fälle zu (bei Zufall wären es ${f(w.basisrate*100,0,' %')}); ${f(w.recall*100,0,' %')} aller späteren Rückgänge wurden vorher erkannt.<br><b>Vorsichtig rechnen:</b> Die eigene Rechnung ist im Durchschnitt zu optimistisch (im Test um etwa 2,4 Prozentpunkte, gegenüber der Prognose des Bundesinstituts für Berufsbildung um ${f(D.M.qube.niveau_eigen_minus_qube_pp,1)} Prozentpunkte). Deshalb ist die Prognose je Bundesland an die Beschäftigungsprognose des Bundesinstituts für Berufsbildung und des Instituts für Arbeitsmarkt- und Berufsforschung (Fachname „QuBe") angelehnt; die Unterschiede zwischen den Kreisen kommen aus dem eigenen Modell. Deren Werte sind nicht von uns geprüft.<br><b>Nicht berücksichtigt:</b> Zuwanderung, politische Entscheidungen, Krisen in einer Branche, einzelne Betriebe. Einkommen und Miete sind heutige Werte, keine Prognose. Dein Abschluss und Alter wählen nur die passende Einkommenszahl aus. Dein Erspartes ist Deine Eingabe: Die Seite rechnet nur, für wie viele Monatsmieten es reicht und wie viel Prozent eines Grundstücks es deckt (Grundstückspreise INKAR ${D.M.inkar_jahre.d_KW_BL}). Beim Branchenwechsel wird je Kreis die Branche mit dem höchsten Wachstum gezeigt; Aufwand und Eignung für den Wechsel sind nicht berechnet. Ohne persönliche Daten aus Haushaltsbefragungen ist das Ergebnis eine Orientierung, keine Vorhersage für Dich persönlich. Zinsen (Bundesbank): Hauskredite ${f(D.M.zins.wohnbau.wert,2,' %')} (${D.M.zins.wohnbau.periode}), 10-jährige Bundesanleihe ${f(D.M.zins.bund10.wert,2,' %')} (${D.M.zins.bund10.periode}).`;
+}
+run();
+</script></body></html>
