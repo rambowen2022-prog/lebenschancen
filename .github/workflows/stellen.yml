@@ -1,0 +1,28 @@
+name: Monatlicher Stellenabruf
+on:
+  schedule:
+    - cron: '41 5 4 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stellen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Atlas-Datenbank für Miete, Kaufkraft und Arbeitslosenquote bereitstellen
+        run: |
+          if ls data/atlas.sqlite.gz.part* >/dev/null 2>&1; then cat data/atlas.sqlite.gz.part* | gunzip -c > integrated.sqlite
+          elif [ -f data/atlas.sqlite.gz ]; then gunzip -c data/atlas.sqlite.gz > integrated.sqlite; fi
+      - name: Stellen abrufen und prüfen
+        run: python3 -I stellen_abruf.py
+      - name: Ergebnis speichern
+        run: |
+          git config user.name "lebenschancen-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/stellen.json
+          git commit -m "Stellenabruf $(TZ=Europe/Berlin date +%Y-%m-%d)" || echo "keine Änderung"
+          git push
